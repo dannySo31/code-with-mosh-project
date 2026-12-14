@@ -1,0 +1,11 @@
+{
+  "name": "ticket-system",
+  "private": true,
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "dev": "bun run --parallel --filter '*' dev",
+    "build": "bun run --sequential --filter '*' build",
+    "test": "bun run --filter '*' --if-present test",
+    "typecheck": "bun run --filter '*' --if-present typecheck"
+  }
+}
