@@ -8,9 +8,11 @@ import express, {
 export type AppOptions = {
   /** Browser origins allowed to call the API, e.g. ['http://localhost:5173']. */
   corsOrigins: string[];
+  /** Resolves if the database is reachable, rejects otherwise. */
+  checkDatabase: () => Promise<void>;
 };
 
-export function createApp({ corsOrigins }: AppOptions) {
+export function createApp({ corsOrigins, checkDatabase }: AppOptions) {
   const app = express();
 
   // Allow only the listed origins. `credentials: true` lets the browser send
@@ -18,8 +20,14 @@ export function createApp({ corsOrigins }: AppOptions) {
   app.use(cors({ origin: corsOrigins, credentials: true }));
   app.use(express.json());
 
-  app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ status: 'ok' });
+  app.get('/api/health', async (_req: Request, res: Response) => {
+    try {
+      await checkDatabase();
+      res.json({ status: 'ok', database: 'ok' });
+    } catch (error) {
+      console.error('Database health check failed:', error);
+      res.status(503).json({ status: 'error', database: 'unreachable' });
+    }
   });
 
   // Unknown API routes return JSON instead of Express's default HTML page.

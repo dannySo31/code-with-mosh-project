@@ -1,17 +1,28 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createApp } from './app.ts';
 
 const allowedOrigin = 'http://localhost:5173';
 
+// Fake database check, so these tests don't need a running database.
+// Each test can swap it to simulate the database being up or down.
+let databaseCheck: () => Promise<void> = async () => {};
+
 let server: Server;
 let baseUrl: string;
 
 beforeAll(() => {
-  server = createApp({ corsOrigins: [allowedOrigin] }).listen(0);
+  server = createApp({
+    corsOrigins: [allowedOrigin],
+    checkDatabase: () => databaseCheck(),
+  }).listen(0);
   const { port } = server.address() as AddressInfo;
   baseUrl = `http://localhost:${port}`;
+});
+
+beforeEach(() => {
+  databaseCheck = async () => {};
 });
 
 afterAll(() => {
@@ -19,10 +30,19 @@ afterAll(() => {
 });
 
 describe('API', () => {
-  test('GET /api/health returns ok', async () => {
+  test('GET /api/health returns ok when the database is reachable', async () => {
     const res = await fetch(`${baseUrl}/api/health`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: 'ok' });
+    expect(await res.json()).toEqual({ status: 'ok', database: 'ok' });
+  });
+
+  test('GET /api/health returns 503 when the database is unreachable', async () => {
+    databaseCheck = async () => {
+      throw new Error('connection refused');
+    };
+    const res = await fetch(`${baseUrl}/api/health`);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ status: 'error', database: 'unreachable' });
   });
 
   test('unknown API routes return a JSON 404', async () => {

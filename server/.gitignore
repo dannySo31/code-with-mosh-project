@@ -1,0 +1,2 @@
+# Prisma Client is generated from prisma/schema.prisma by `bun run db:generate`.
+/src/generated/prisma

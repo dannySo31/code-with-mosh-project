@@ -1,0 +1,7 @@
+PORT=3000
+
+# Comma-separated list of browser origins allowed to call the API.
+CORS_ORIGINS=http://localhost:5173
+
+# PostgreSQL connection string for the helpdesk database.
+DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/helpdesk?schema=public"
